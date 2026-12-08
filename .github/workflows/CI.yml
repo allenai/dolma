@@ -27,6 +27,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Echo environment variables
+        env:
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
         run: |
           echo "reference:  ${{ github.ref }}"
           echo "event name: ${{ github.event_name }}"
@@ -36,7 +38,7 @@ jobs:
           echo "skip AWS:   ${{ env.DOLMA_TESTS_SKIP_AWS }}"
           echo "commit:     ${{ github.sha }}"
           echo "PR base repo:  ${{ github.event.pull_request.base.repo.full_name }}/tree/${{ github.event.pull_request.base.ref }}"
-          echo "PR head repo:  ${{ github.event.pull_request.head.repo.full_name }}/tree/${{ github.event.pull_request.head.ref }}"
+          echo "PR head repo:  ${{ github.event.pull_request.head.repo.full_name }}/tree/${PR_HEAD_REF}"
 
   should_build:
     name: "Check if build"
