@@ -23,6 +23,12 @@ from ..core.utils import split_paragraphs
 
 __all__ = ["PiiPresidioV1", "PiiRegexV1", "PiiRegexV2", "FastPiiRegex", "PiiRegexWithCountV2"]
 
+_URL_REGEX = (
+    "(?i)\\b((?:https?://|www\\d{0,3}[.]|[a-z0-9.\\-]+[.][a-z]{2,4}/)(?:[^\\s()<>]|\\(([^\\s()<>]|"
+    "(\\([^\\s()<>]+\\)))*\\))+(?:\\(([^\\s()<>]|(\\([^\\s()<>]+\\)))*\\)|[^\\s`!()\\[\\]"
+    "{};:'\".,<>?«»“”‘’]))"
+)
+
 
 class BasePiiFilter(BaseTagger):
     EMAIL = "EMAIL_ADDRESS"
@@ -59,11 +65,7 @@ class BasePiiFilter(BaseTagger):
                 "(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)"
             ),
         }
-        self.url_regex = re.compile(
-            "(?i)\b((?:https?://|www\\d{0,3}[.]|[a-z0-9.\\-]+[.][a-z]{2,4}/)(?:[^\\s()<>]+|\\(([^\\s()<>]+|"
-            "(\\([^\\s()<>]+\\)))*\\))+(?:\\(([^\\s()<>]+|(\\([^\\s()<>]+\\)))*\\)|[^\\s`!()\\[\\]"
-            "{};:'\".,<>?«»“”‘’]))"
-        )
+        self.url_regex = re.compile(_URL_REGEX)
 
         # presidio
         if self.method == self.PRESIDIO:
@@ -143,7 +145,7 @@ class BasePiiFilter(BaseTagger):
         return new_pii_spans
 
     def _contains_url(self, text: str) -> bool:
-        return len(self.url_regex.findall(text)) > 0
+        return self.url_regex.search(text) is not None
 
     def _is_email(self, text: str, pii_span: Span) -> bool:
         """
@@ -190,7 +192,7 @@ class FastPiiRegex(BaseTagger):
     EMAIL_REGEX = "[.\\s@,?!;:)(]*([^\\s@]+@[^\\s@,?!;:)(]+?)[.\\s@,?!;:)(]?[\\s\n\r]"
     PHONE_REGEX = "\\s+\\(?(\\d{3})\\)?[-\\. ]*(\\d{3})[-. ]?(\\d{4})"
     IP_REGEX = "(?:(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)\\.){3}(?:25[0-5]|2[0-4][0-9]|[01]?[0-9][0-9]?)"
-    URL_REGEX = "(?i)\b((?:https?://|www\\d{0,3}[.]|[a-z0-9.\\-]+[.][a-z]{2,4}/)(?:[^\\s()<>]+|\\(([^\\s()<>]+|(\\([^\\s()<>]+\\)))*\\))+(?:\\(([^\\s()<>]+|(\\([^\\s()<>]+\\)))*\\)|[^\\s`!()\\[\\]{};:'\".,<>?«»“”‘’]))"  # noqa: E501
+    URL_REGEX = _URL_REGEX
 
     def __init__(
         self,
