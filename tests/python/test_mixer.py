@@ -5,6 +5,7 @@ from typing import List
 from unittest import TestCase
 
 import smart_open
+import yaml
 
 from dolma.cli.__main__ import main
 
@@ -176,6 +177,44 @@ class TestMixer(TestCase):
 
 
 class TestMixerPipeline(TestCasePipeline):
+    def test_v1_6_document_duplicate_scores(self):
+        config_dir = Path(__file__).parents[2] / "configs/dolma-v1_6/mixing"
+        # JSONPath compares integer and floating-point scores separately.
+        attributes = [
+            {},
+            {"bff_duplicate_docs": []},
+            {"bff_duplicate_docs": [[0, 4, 0.5]]},
+            {"bff_duplicate_docs": [[0, 4, 1]]},
+            {"bff_duplicate_docs": [[0, 4, 1.0]]},
+        ]
+        docs = [
+            {"id": str(i), "text": "test", "source": __file__, "attributes": attrs}
+            for i, attrs in enumerate(attributes)
+        ]
+        paths = self.writeUnits(docs, "documents")
+
+        for name in ("c4", "cc-head", "cc-middle", "cc-tail", "stack"):
+            with self.subTest(config=name):
+                config = yaml.safe_load((config_dir / f"{name}.yaml").read_text())
+                rules = [
+                    rule
+                    for stream in config["streams"]
+                    for rule in stream["filter"]["exclude"]
+                    if "bff_duplicate_docs" in rule
+                ]
+                self.assertTrue(rules)
+                output = Path(self.makeUniquePath())
+                stream = {
+                    "name": name,
+                    "documents": paths,
+                    "output": {"path": str(output), "max_size_in_bytes": 10000000},
+                    "filter": {"exclude": rules},
+                }
+                config_path = self.writeConfig({"streams": [stream], "processes": 1})
+                main(argv=["-c", config_path, "mix"])
+                kept = self.readUnits(list(output.iterdir()))
+                self.assertEqual([doc["id"] for doc in kept], ["0", "1", "2"])
+
     def test_min_length(self):
         source_dir = Path(self.makeUniquePath())
         output_dir = Path(self.makeUniquePath())
